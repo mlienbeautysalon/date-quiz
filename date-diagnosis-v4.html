@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💫 恋愛タイプ診断</title>
+<link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --pink:    #FFB5C8; --pink-s: #FFD6E0; --pink-l: #FFF0F4;
+  --lav:     #C9B8F0; --lav-s:  #E4DCFF;
+  --mint:    #B5E8D5; --mint-s: #D6F5EA;
+  --peach:   #FFCBA4; --peach-s:#FFE5CC;
+  --sky:     #B8DEFF; --sky-s:  #DCEEFF;
+  --yellow:  #FFE999; --yellow-s:#FFF5CC;
+  --sage:    #C5E0C5; --sage-s: #E0F0E0;
+  --cream:   #FFF8F2;
+  --dark:    #5A3E4A; --mid: #8B6B78; --light: #BFA0AD;
+  --sh:      rgba(200,140,170,0.13); --sh-md: rgba(200,140,170,0.25);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{
+  font-family:'Zen Maru Gothic','Hiragino Maru Gothic ProN',sans-serif;
+  background:var(--cream);min-height:100dvh;
+  display:flex;align-items:center;justify-content:center;overflow-x:hidden;
+}
+
+/* 背景浮遊玉 */
+.bg{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0;}
+.bg span{position:absolute;border-radius:50%;filter:blur(72px);opacity:0.36;animation:flt 9s ease-in-out infinite alternate;}
+.bg span:nth-child(1){width:340px;height:340px;background:var(--pink-s);  top:-90px; left:-80px; animation-delay:0s;}
+.bg span:nth-child(2){width:280px;height:280px;background:var(--lav-s);   top:36%;   right:-60px;animation-delay:2.5s;}
+.bg span:nth-child(3){width:220px;height:220px;background:var(--mint-s);  bottom:-60px;left:28%; animation-delay:4.5s;}
+.bg span:nth-child(4){width:200px;height:200px;background:var(--peach-s); bottom:20%;left:-50px; animation-delay:1.5s;}
+.bg span:nth-child(5){width:180px;height:180px;background:var(--sky-s);   top:18%;   left:20%;   animation-delay:3s;}
+@keyframes flt{from{transform:translateY(0) scale(1);}to{transform:translateY(-26px) scale(1.07);}}
+
+/* アプリ本体 */
+#app{
+  position:relative;z-index:1;width:min(430px,100vw);
+  min-height:100dvh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:28px 20px 44px;
+}
+.screen{width:100%;display:none;flex-direction:column;align-items:center;gap:16px;}
+.screen.active{display:flex;animation:fadeUp .45s cubic-bezier(.22,1,.36,1) both;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(28px);}to{opacity:1;transform:translateY(0);}}
+
+/* トップ */
+.hero-emoji{font-size:74px;line-height:1;animation:pulse 2.8s ease-in-out infinite;filter:drop-shadow(0 4px 18px rgba(200,100,140,.28));}
+@keyframes pulse{0%,100%{transform:scale(1);}35%{transform:scale(1.12);}60%{transform:scale(1.06);}}
+.hero-title{font-family:'Kaisei Decol',serif;font-size:24px;font-weight:700;color:var(--dark);text-align:center;line-height:1.55;}
+.hero-title em{font-style:normal;background:linear-gradient(135deg,var(--pink) 0%,var(--lav) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.hero-sub{font-size:13.5px;color:var(--mid);text-align:center;line-height:1.85;}
+.top-card{
+  width:100%;background:rgba(255,255,255,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-radius:22px;padding:18px 20px;border:1.5px solid rgba(255,255,255,.8);box-shadow:0 6px 24px var(--sh);
+  display:flex;align-items:center;gap:13px;
+}
+.top-card-icon{font-size:26px;flex-shrink:0;}
+.top-card-text{font-size:13px;color:var(--mid);line-height:1.75;}
+.top-card-text strong{color:var(--dark);display:block;font-size:14px;margin-bottom:2px;}
+
+/* プログレス */
+.prog-wrap{width:100%;display:flex;flex-direction:column;gap:7px;}
+.prog-label{font-size:11.5px;color:var(--light);text-align:right;letter-spacing:.05em;}
+.prog-bar{width:100%;height:8px;background:var(--pink-l);border-radius:99px;overflow:hidden;}
+.prog-fill{height:100%;background:linear-gradient(90deg,var(--pink) 0%,var(--lav) 100%);border-radius:99px;transition:width .55s cubic-bezier(.22,1,.36,1);position:relative;}
+.prog-fill::after{content:'';position:absolute;right:-1px;top:0;width:8px;height:8px;background:var(--lav);border-radius:50%;box-shadow:0 0 8px var(--lav);}
+
+/* 質問カード */
+.q-card{
+  width:100%;background:rgba(255,255,255,.82);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-radius:28px;padding:26px 22px 22px;
+  box-shadow:0 8px 32px var(--sh),0 1px 0 rgba(255,255,255,.9) inset;
+  border:1.5px solid rgba(255,255,255,.75);transition:opacity .22s,transform .22s;
+}
+.q-card.hiding{opacity:0;transform:translateY(12px);}
+.q-badge{
+  display:inline-flex;align-items:center;
+  background:linear-gradient(135deg,var(--pink) 0%,var(--lav) 100%);
+  color:white;font-size:11px;font-weight:700;
+  padding:4px 14px;border-radius:99px;margin-bottom:13px;
+  letter-spacing:.1em;box-shadow:0 2px 12px var(--sh-md);
+}
+.q-text{font-size:17px;font-weight:700;color:var(--dark);line-height:1.65;}
+.q-hint{font-size:12px;color:var(--light);margin-top:6px;line-height:1.6;}
+
+/* 選択肢 */
+.choices{width:100%;display:flex;flex-direction:column;gap:10px;}
+.choice-btn{
+  width:100%;padding:14px 17px;border-radius:18px;border:2px solid transparent;
+  cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;
+  transition:all .2s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden;font-family:inherit;
+}
+.choice-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 0%,rgba(255,255,255,.38) 100%);opacity:0;transition:opacity .18s;}
+.choice-btn:active::before{opacity:1;}
+.choice-btn:active{transform:scale(.974);}
+
+/* タイプ別色 */
+.choice-btn[data-type="D"]{background:linear-gradient(135deg,#FFE8EE 0%,#FFD6E2 100%);}
+.choice-btn[data-type="O"]{background:linear-gradient(135deg,#E8F4FF 0%,#D0E8FF 100%);}
+.choice-btn[data-type="A"]{background:linear-gradient(135deg,#EDE8FF 0%,#DDD4FF 100%);}
+.choice-btn[data-type="R"]{background:linear-gradient(135deg,#E8F8F1 0%,#D0F2E5 100%);}
+.choice-btn[data-type="K"]{background:linear-gradient(135deg,#FFF3E8 0%,#FFE5D0 100%);}
+.choice-btn[data-type="T"]{background:linear-gradient(135deg,#F0F8E8 0%,#E0F0D0 100%);}
+.choice-btn[data-type="H"]{background:linear-gradient(135deg,#FFF8E8 0%,#FFF0D0 100%);}
+
+.choice-btn.selected[data-type="D"]{border-color:var(--pink);   box-shadow:0 4px 18px rgba(255,140,170,.3);}
+.choice-btn.selected[data-type="O"]{border-color:var(--sky);    box-shadow:0 4px 18px rgba(100,170,240,.3);}
+.choice-btn.selected[data-type="A"]{border-color:var(--lav);    box-shadow:0 4px 18px rgba(170,140,240,.3);}
+.choice-btn.selected[data-type="R"]{border-color:var(--mint);   box-shadow:0 4px 18px rgba(120,210,170,.3);}
+.choice-btn.selected[data-type="K"]{border-color:var(--peach);  box-shadow:0 4px 18px rgba(240,170,120,.3);}
+.choice-btn.selected[data-type="T"]{border-color:var(--sage);   box-shadow:0 4px 18px rgba(140,200,140,.3);}
+.choice-btn.selected[data-type="H"]{border-color:var(--yellow); box-shadow:0 4px 18px rgba(240,210,100,.3);}
+
+.choice-alpha{width:30px;height:30px;border-radius:10px;background:rgba(255,255,255,.7);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--dark);flex-shrink:0;transition:all .2s;}
+.choice-btn.selected .choice-alpha{background:white;box-shadow:0 2px 8px var(--sh-md);}
+.choice-text{font-size:14px;color:var(--dark);line-height:1.5;font-weight:500;}
+.choice-check{margin-left:auto;font-size:16px;opacity:0;transform:scale(.4);transition:all .25s cubic-bezier(.34,1.56,.64,1);}
+.choice-btn.selected .choice-check{opacity:1;transform:scale(1);}
+
+/* ボタン */
+.btn-primary{
+  width:100%;padding:17px;border-radius:20px;border:none;
+  background:linear-gradient(135deg,var(--pink) 0%,var(--lav) 100%);
+  color:white;font-family:inherit;font-size:15.5px;font-weight:700;
+  cursor:pointer;box-shadow:0 6px 22px rgba(200,140,170,.4);
+  transition:all .2s;letter-spacing:.07em;position:relative;overflow:hidden;
+}
+.btn-primary::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.2) 0%,transparent 60%);}
+.btn-primary:disabled{background:linear-gradient(135deg,#E8D0D8 0%,#D8D0F0 100%);box-shadow:none;cursor:default;opacity:.65;}
+.btn-primary:not(:disabled):active{transform:scale(.97);}
+.btn-outline{width:100%;padding:15px;border-radius:18px;border:2px solid var(--pink-s);background:rgba(255,255,255,.8);color:var(--mid);font-family:inherit;font-size:14.5px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.06em;}
+.btn-outline:active{background:var(--pink-l);transform:scale(.98);}
+
+/* 結果画面 */
+.chara-wrap{
+  width:130px;height:130px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:62px;box-shadow:0 10px 36px var(--sh-md);
+  animation:popIn .65s cubic-bezier(.34,1.56,.64,1) .1s both;position:relative;
+}
+@keyframes popIn{from{opacity:0;transform:scale(.35);}to{opacity:1;transform:scale(1);}}
+.chara-ring{position:absolute;inset:-6px;border-radius:50%;border:3px dashed rgba(255,255,255,.6);animation:spin 12s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.res-type-label{font-size:11px;font-weight:700;letter-spacing:.18em;color:var(--light);text-transform:uppercase;animation:fadeUp .4s .3s both;}
+.res-chara-name{font-family:'Kaisei Decol',serif;font-size:20px;font-weight:700;color:var(--dark);text-align:center;line-height:1.4;animation:fadeUp .4s .35s both;}
+.res-chara-name small{display:block;font-size:12px;font-family:'Zen Maru Gothic',sans-serif;color:var(--light);font-weight:400;margin-top:3px;}
+.res-title{font-family:'Kaisei Decol',serif;font-size:26px;font-weight:700;color:var(--dark);text-align:center;line-height:1.45;animation:fadeUp .4s .4s both;}
+.res-title small{display:block;font-size:13px;font-family:'Zen Maru Gothic',sans-serif;color:var(--light);font-weight:400;margin-top:4px;}
+.res-card{width:100%;border-radius:26px;padding:22px 20px;box-shadow:0 8px 30px var(--sh),0 1px 0 rgba(255,255,255,.9) inset;border:1.5px solid rgba(255,255,255,.8);animation:fadeUp .4s .5s both;}
+.res-desc{font-size:14.5px;color:var(--mid);line-height:1.95;margin-bottom:18px;white-space:pre-line;}
+.plan-label{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:var(--light);margin-bottom:9px;}
+.plan-box{display:flex;align-items:center;gap:13px;background:rgba(255,255,255,.62);border-radius:16px;padding:14px 16px;margin-bottom:12px;}
+.plan-icon{font-size:30px;flex-shrink:0;}
+.plan-name{font-size:16px;font-weight:700;color:var(--dark);}
+.plan-sub{font-size:12px;color:var(--light);margin-top:3px;}
+.tag-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
+.tag{display:inline-flex;align-items:center;gap:3px;padding:4px 11px;border-radius:99px;font-size:11.5px;font-weight:500;color:var(--dark);background:rgba(255,255,255,.72);}
+.res-cta{font-size:14px;color:var(--mid);text-align:center;line-height:1.75;font-weight:500;padding:4px 0;}
+
+/* シェアボタン */
+.btn-share{
+  width:100%;padding:17px;border-radius:20px;border:none;
+  background:linear-gradient(135deg,#FF8FAB 0%,var(--lav) 100%);
+  color:white;font-family:inherit;font-size:15.5px;font-weight:700;
+  cursor:pointer;box-shadow:0 6px 22px rgba(200,120,160,.4);
+  transition:all .2s;letter-spacing:.07em;position:relative;overflow:hidden;
+  animation:fadeUp .4s .7s both;
+}
+.btn-share::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.22) 0%,transparent 60%);}
+.btn-share:active{transform:scale(.97);}
+
+/* モーダル */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(90,62,74,.45);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  z-index:200;display:flex;align-items:center;justify-content:center;
+  padding:24px;opacity:0;pointer-events:none;transition:opacity .3s;
+}
+.modal-overlay.open{opacity:1;pointer-events:auto;}
+.modal-box{
+  width:100%;max-width:380px;background:white;border-radius:32px;
+  padding:36px 28px 32px;box-shadow:0 20px 60px rgba(90,62,74,.3);
+  text-align:center;transform:scale(.85) translateY(20px);
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1);position:relative;
+}
+.modal-overlay.open .modal-box{transform:scale(1) translateY(0);}
+.modal-hearts{font-size:42px;margin-bottom:14px;animation:pulse 2.5s ease-in-out infinite;}
+.modal-msg{font-size:16px;font-weight:500;color:var(--dark);line-height:2.1;white-space:pre-line;font-family:'Kaisei Decol',serif;}
+.modal-name{margin-top:18px;font-size:15px;font-weight:700;color:var(--mid);letter-spacing:.06em;font-family:'Kaisei Decol',serif;}
+.modal-deco{
+  position:absolute;top:-18px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,var(--pink) 0%,var(--lav) 100%);
+  color:white;font-size:11px;font-weight:700;letter-spacing:.12em;
+  padding:6px 20px;border-radius:99px;
+  box-shadow:0 4px 14px rgba(200,140,170,.4);white-space:nowrap;
+}
+.btn-modal-close{
+  margin-top:22px;padding:13px 32px;border-radius:16px;border:none;
+  background:linear-gradient(135deg,var(--pink) 0%,var(--lav) 100%);
+  color:white;font-family:inherit;font-size:14.5px;font-weight:700;
+  cursor:pointer;box-shadow:0 4px 16px rgba(200,140,170,.36);transition:all .2s;
+}
+.btn-modal-close:active{transform:scale(.97);}
+
+/* 紙吹雪 */
+.confetti-wrap{position:fixed;inset:0;pointer-events:none;z-index:100;overflow:hidden;}
+.cfp{position:absolute;top:-20px;opacity:0;animation:cfFall 2s ease-in forwards;}
+@keyframes cfFall{0%{opacity:1;transform:translateY(0) rotate(0deg);}100%{opacity:0;transform:translateY(110vh) rotate(820deg);}}
+</style>
+</head>
+<body>
+
+<div class="bg"><span></span><span></span><span></span><span></span><span></span></div>
+<div class="confetti-wrap" id="confetti"></div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-deco">💌 Special Message</div>
+    <div class="modal-hearts">💕</div>
+    <div class="modal-msg" id="modal-msg"></div>
+    <div class="modal-name" id="modal-name"></div>
+    <button class="btn-modal-close" onclick="closeModal()">とじる 🌸</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <!-- トップ -->
+  <div id="top-screen" class="screen active">
+    <div class="hero-emoji">🧭</div>
+    <div class="hero-title"><em>あなたはどんな人間か</em><br>本質診断テスト</div>
+    <p class="hero-sub">12問の選択式で、あなたの思考スタイルと<br>本当に求めているものがわかります ✨</p>
+    <div class="top-card">
+      <div class="top-card-icon">📊</div>
+      <div class="top-card-text">
+        <strong>診断について</strong>
+        全12問 ／ 4択 ／ 所要時間 約2分<br>直感で正直に答えると精度が上がります
+      </div>
+    </div>
+    <button class="btn-primary" onclick="startQuiz()">診断をはじめる →</button>
+  </div>
+
+  <!-- 質問 -->
+  <div id="quiz-screen" class="screen">
+    <div class="prog-wrap">
+      <div class="prog-label" id="prog-label">Q1 / 12</div>
+      <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:8.3%"></div></div>
+    </div>
+    <div class="q-card" id="q-card">
+      <div class="q-badge" id="q-badge">Q1</div>
+      <div class="q-text" id="q-text"></div>
+      <div class="q-hint" id="q-hint"></div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <button class="btn-primary" id="btn-next" disabled onclick="nextQ()">次へ →</button>
+  </div>
+
+  <!-- 結果 -->
+  <div id="result-screen" class="screen">
+    <div class="chara-wrap" id="chara-wrap">
+      <div class="chara-ring"></div>
+      <span id="chara-emoji">🦁</span>
+    </div>
+    <div class="res-type-label" id="res-type-label">TYPE</div>
+    <div class="res-chara-name" id="res-chara-name"></div>
+    <div class="res-title" id="res-title"></div>
+    <div class="res-card" id="res-card">
+      <div class="res-desc" id="res-desc"></div>
+      <div class="plan-label">💡 あなたにぴったりな過ごし方</div>
+      <div class="plan-box">
+        <div class="plan-icon" id="plan-icon"></div>
+        <div>
+          <div class="plan-name" id="plan-name"></div>
+          <div class="plan-sub" id="plan-sub"></div>
+        </div>
+      </div>
+      <div class="tag-row" id="tag-row"></div>
+      <div class="res-cta" id="res-cta"></div>
+    </div>
+    <button class="btn-share" onclick="openModal()">💌 この結果をシェア</button>
+    <button class="btn-outline" onclick="retryQuiz()">🔄 もう一度診断する</button>
+  </div>
+
+</div>
+
+<script>
+/* =============================================
+   ① 質問データ（12問 4択）
+   type: D=ディズニー O=お台場 A=アウトレット
+         R=鎌倉/浅草ペアリング K=香水作り T=としまえん H=家のんびり
+   ここを編集すれば質問・選択肢を変更できます
+============================================= */
+const questions = [
+  // Q1 ── 行動スタイル・計画性
+  {
+    text: 'プロジェクトや外出を計画するとき、最初にすることは？',
+    hint: '直感で答えてみて',
+    choices: [
+      { type:'D', label:'A', text:'「とにかく行こう」でまず動き出す。細かいことは後で' },
+      { type:'R', label:'B', text:'目的を決めて、ゴールから逆算してスケジュールを組む' },
+      { type:'O', label:'C', text:'SNSや口コミを調べて、気になる場所をリストアップする' },
+      { type:'H', label:'D', text:'「本当に行く必要があるか」を先に考える' },
+    ]
+  },
+  // Q2 ── エネルギー充電法
+  {
+    text: 'エネルギーが一番チャージされる状況は？',
+    hint: '',
+    choices: [
+      { type:'D', label:'A', text:'テンション高い場所で、感情を全開放しているとき' },
+      { type:'T', label:'B', text:'広い空間で体を動かしたり、自然の中にいるとき' },
+      { type:'K', label:'C', text:'静かに集中して、感性や五感をフルに使っているとき' },
+      { type:'H', label:'D', text:'誰にも邪魔されない、静かな自分だけの時間があるとき' },
+    ]
+  },
+  // Q3 ── 混雑・待ち時間耐性
+  {
+    text: '人気スポットで1時間待ちと言われたら、どうする？',
+    hint: '',
+    choices: [
+      { type:'D', label:'A', text:'待つ。それも込みで楽しめる自信がある' },
+      { type:'O', label:'B', text:'待ち時間に近くのカフェやショップを探して充実させる' },
+      { type:'A', label:'C', text:'並ばずに済む別の場所に切り替える' },
+      { type:'H', label:'D', text:'正直しんどい。最初から空いてるところを選びたい' },
+    ]
+  },
+  // Q4 ── 休日のコスパ感
+  {
+    text: '休日を振り返って「コスパ最高だった」と感じるのは？',
+    hint: '生産性・満足度の観点で',
+    choices: [
+      { type:'R', label:'A', text:'何かを自分で作り上げて、スキルや思い出が手元に残ったとき' },
+      { type:'K', label:'B', text:'普段使わない感覚を刺激されて、新しい自分を発見したとき' },
+      { type:'T', label:'C', text:'思い切り体を動かして、夜ぐっすり眠れたとき' },
+      { type:'A', label:'D', text:'欲しかったものが手に入って、具体的な満足感があったとき' },
+    ]
+  },
+  // Q5 ── 意思決定スタイル
+  {
+    text: '複数の選択肢から一つを選ぶとき、決め手になるのは？',
+    hint: '',
+    choices: [
+      { type:'D', label:'A', text:'ワクワクするかどうか。テンションが上がる方を選ぶ' },
+      { type:'O', label:'B', text:'話題性や話のネタになるか。体験の価値を重視する' },
+      { type:'K', label:'C', text:'自分の感性に響くか。直感と審美眼で判断する' },
+      { type:'H', label:'D', text:'リスクと負荷を洗い出して、無理のない方を選ぶ' },
+    ]
+  },
+  // Q6 ── 大切な人との時間の本質
+  {
+    text: '大切な人と過ごす時間で「これだけは外せない」要素は？',
+    hint: '一番正直に近いものを',
+    choices: [
+      { type:'D', label:'A', text:'共通の「やばかった」「楽しかった」という感情の共有' },
+      { type:'R', label:'B', text:'ふたりにしかない意味や、形に残るストーリー' },
+      { type:'T', label:'C', text:'気を遣わなくていい、そのままでいられる空気感' },
+      { type:'O', label:'D', text:'「いい場所に来た」という満足感とその場の雰囲気' },
+    ]
+  },
+  // Q7 ── アウトドア vs インドア傾向
+  {
+    text: '理想の休日の「舞台」はどこ？',
+    hint: '',
+    choices: [
+      { type:'T', label:'A', text:'開放感のある屋外。空が見える場所がいい' },
+      { type:'O', label:'B', text:'都会の洗練されたエリア。刺激と便利さが両立してるところ' },
+      { type:'A', label:'C', text:'ショッピングモールや商業施設。天気に左右されない安心感' },
+      { type:'K', label:'D', text:'静かなアトリエや工房。集中できる空間' },
+    ]
+  },
+  // Q8 ── 感情表現・思い出の残し方
+  {
+    text: '特別な日の記憶を残すなら、どの方法が一番しっくりくる？',
+    hint: '',
+    choices: [
+      { type:'D', label:'A', text:'写真や動画をたくさん撮る。あとで見返すのが楽しい' },
+      { type:'R', label:'B', text:'自分の手で作ったものや、体験の証が手元に残ること' },
+      { type:'K', label:'C', text:'その瞬間の感覚や空気感を記憶として刻む。物より感情' },
+      { type:'H', label:'D', text:'記録より体験重視。終わった後の余韻が全て' },
+    ]
+  },
+  // Q9 ── 金銭感覚・支出の優先順位
+  {
+    text: 'お金を使うとき、一番納得感があるのは？',
+    hint: '',
+    choices: [
+      { type:'D', label:'A', text:'そこでしか体験できない非日常にお金を使うとき' },
+      { type:'A', label:'B', text:'欲しかったものを手に入れて、具体的に手元に残るとき' },
+      { type:'K', label:'C', text:'自分の感性や好みを深掘りできる体験にかけるとき' },
+      { type:'T', label:'D', text:'思いっきり体を使って、達成感と開放感があるとき' },
+    ]
+  },
+  // Q10 ── ストレス発散スタイル
+  {
+    text: '疲れやモヤモヤを感じたとき、一番回復できる方法は？',
+    hint: '',
+    choices: [
+      { type:'D', label:'A', text:'非日常に飛び込んでリフレッシュ。テンションで上書きする' },
+      { type:'O', label:'B', text:'おしゃれな場所に出かけて、気分と環境をリセットする' },
+      { type:'R', label:'C', text:'集中できる作業をする。手を動かすと頭が整理される' },
+      { type:'H', label:'D', text:'家でとにかく休む。一人の時間が一番回復できる' },
+    ]
+  },
+  // Q11 ── 自己表現・こだわりの方向
+  {
+    text: '自分らしさを表現するとしたら、どんな形が近い？',
+    hint: '',
+    choices: [
+      { type:'O', label:'A', text:'センスのいい場所や体験を選ぶことで、自分を表現する' },
+      { type:'K', label:'B', text:'世界で自分だけのものを作ったり、持ったりすることで表現する' },
+      { type:'A', label:'C', text:'好きなものに囲まれた空間や持ち物で、自分を表現する' },
+      { type:'T', label:'D', text:'体を動かしたり、アクティブな行動で表現する' },
+    ]
+  },
+  // Q12 ── 五感で絞る最終問
+  {
+    text: '思い出を振り返るとき、真っ先に蘇るのは？',
+    hint: '最後の問い。直感で答えて',
+    choices: [
+      { type:'D', label:'A', text:'場所や風景。あの景色が目に浮かぶ' },
+      { type:'K', label:'B', text:'香り。ふとした瞬間にあのにおいを思い出す' },
+      { type:'T', label:'C', text:'感触や体の感覚。あのときの空気や温度' },
+      { type:'H', label:'D', text:'人の声や音楽。あのBGMが頭に流れてくる' },
+    ]
+  },
+];
+
+/* =============================================
+   ② 診断結果データ（7タイプ）
+   ここを編集すれば結果内容を変更できます
+   D=ディズニー O=お台場 A=アウトレット
+   R=鎌倉/浅草ペアリング K=香水作り T=としまえん H=家のんびり
+============================================= */
+const results = {
+  D: {
+    charaEmoji: '🦁',
+    charaBg:    'linear-gradient(135deg,#FFE0EA 0%,#FFCCD8 100%)',
+    charaName:  'レオくん',
+    charaDesc:  '太陽みたいに明るい冒険ライオン',
+    typeLabel:  'EXPLORER TYPE',
+    title:      'エクスプローラー派',
+    cardBg:     'linear-gradient(135deg,#FFF0F4 0%,#FFE4EE 100%)',
+    desc:       `行動力と熱量で場の空気を変えてしまう、天性のエンジョイ派。\n刺激のある非日常環境でこそパフォーマンスが最大になり、\n感情を全開放できる場所が最高のリフレッシュになるタイプ。\n「行ってよかった」という記憶が、次の原動力になる。`,
+    planIcon:   '🏰',
+    planName:   'ディズニーリゾートデート',
+    planSub:    '夢と興奮を全力で楽しめる場所が正解',
+    cta:        '「迷ったら動く」——それがあなたの最強の武器です 🦁',
+    tags:       ['⚡ 高エネルギー', '🎡 非日常', '🔥 直感型'],
+  },
+  O: {
+    charaEmoji: '🐬',
+    charaBg:    'linear-gradient(135deg,#E0EEFF 0%,#CCE0FF 100%)',
+    charaName:  'マリンくん',
+    charaDesc:  'センス抜群の都会派イルカ',
+    typeLabel:  'CURATOR TYPE',
+    title:      'センスキュレーター派',
+    cardBg:     'linear-gradient(135deg,#F0F6FF 0%,#E2EDFF 100%)',
+    desc:       `トレンドを読む目と、場の空気を楽しむ柔軟さを持つタイプ。\n「話題になっている場所」「洗練されたエリア」に自然と引き寄せられ、\n体験と感性の両方を大切にする都会的なセンスがある。\n見るもの・食べるもの・雰囲気、すべてがコンテンツになる。`,
+    planIcon:   '🌊',
+    planName:   'お台場デート',
+    planSub:    '都会の洗練と体験が融合する場所が最適解',
+    cta:        '「体験をキュレートできる」——それがあなたの強みです 🐬',
+    tags:       ['✨ 洗練', '📸 体験重視', '🌆 都会センス'],
+  },
+  A: {
+    charaEmoji: '🐨',
+    charaBg:    'linear-gradient(135deg,#EDE8FF 0%,#DDD4FF 100%)',
+    charaName:  'コアくん',
+    charaDesc:  'おだやかで観察眼の鋭いコアラ',
+    typeLabel:  'OPTIMIZER TYPE',
+    title:      'オプティマイザー派',
+    cardBg:     'linear-gradient(135deg,#F2EEFF 0%,#E6DEFF 100%)',
+    desc:       `実用性とコスパを自然に判断できる、合理的センスの持ち主。\n「欲しいものを確実に手に入れる」という行動の明確さが強みで、\n目的のある行動から得られる満足感が一番のエネルギー源。\n無駄を省いてベストを選び取る判断力がある。`,
+    planIcon:   '🛍️',
+    planName:   'アウトレットデート',
+    planSub:    '目的と満足感が両立するショッピングが正解',
+    cta:        '「欲しいものを迷わず選べる」——それがあなたの賢さです 🐨',
+    tags:       ['⚖️ 合理的', '🎯 目的型', '💡 実用重視'],
+  },
+  R: {
+    charaEmoji: '🦊',
+    charaBg:    'linear-gradient(135deg,#E0F8F0 0%,#C8F0E2 100%)',
+    charaName:  'リンくん',
+    charaDesc:  '知的で丁寧な職人気質キツネ',
+    typeLabel:  'CRAFTSMAN TYPE',
+    title:      'クラフツマン派',
+    cardBg:     'linear-gradient(135deg,#EDFFF6 0%,#D4F5E8 100%)',
+    desc:       `意義のある行動と、手元に残る体験を大切にする戦略的思考型。\nものを作る工程や、文化的な文脈に深い満足を見出し、\n「形に残る」「意味がある」ことが行動の最大の動機になる。\n感情より物語とストーリーを積み重ねていくタイプ。`,
+    planIcon:   '💍',
+    planName:   '鎌倉 or 浅草でペアリング作り',
+    planSub:    'ふたりの手で作るものが最高の記念になる',
+    cta:        '「作ったものが記憶になる」——それがあなたの豊かさです 🦊',
+    tags:       ['🧠 戦略的', '✍️ ものづくり', '📐 完成度重視'],
+  },
+  K: {
+    charaEmoji: '🦋',
+    charaBg:    'linear-gradient(135deg,#FFE8D8 0%,#FFD8C0 100%)',
+    charaName:  'ソラちゃん',
+    charaDesc:  '感性豊かで繊細な蝶',
+    typeLabel:  'SENSORY TYPE',
+    title:      'センサリー派',
+    cardBg:     'linear-gradient(135deg,#FFF5EE 0%,#FFEEDD 100%)',
+    desc:       `五感と感性を軸に世界を捉える、直感と審美眼のタイプ。\n「世界でひとつだけのもの」を追い求める繊細なこだわりがあり、\n感覚的な体験から最も深いインスピレーションを得る。\n記録より感覚、物より感情を信じて動く。`,
+    planIcon:   '🌹',
+    planName:   '香水作り体験デート',
+    planSub:    '自分だけの香りを創る感性の体験が最高の刺激',
+    cta:        '「感覚を信じて選べる」——それがあなたの才能です 🦋',
+    tags:       ['🌸 感性重視', '✨ こだわり', '🎨 クリエイティブ'],
+  },
+  T: {
+    charaEmoji: '🐻',
+    charaBg:    'linear-gradient(135deg,#E0F0D8 0%,#CDE8C0 100%)',
+    charaName:  'ぐまくん',
+    charaDesc:  'おおらかで開放感が大好きな熊',
+    typeLabel:  'OUTDOOR TYPE',
+    title:      'アウトドア派',
+    cardBg:     'linear-gradient(135deg,#F0F8EC 0%,#E4F4DC 100%)',
+    desc:       `広い空間と開放感の中で、一番自分らしくいられるタイプ。\n体を動かすことや自然の空気感に心がリセットされ、\n「気を遣わなくていい空気」と「身体的な充実感」が合わさると最強。\n余計なことを考えず、ただ楽しむ能力が高い。`,
+    planIcon:   '🌳',
+    planName:   'としまえんエリアでアウトドアデート',
+    planSub:    '開放感と自然の中で全力リフレッシュが正解',
+    cta:        '「ありのままで楽しめる」——それがあなたの強さです 🐻',
+    tags:       ['🌿 開放感', '💪 アクティブ', '☀️ 自然派'],
+  },
+  H: {
+    charaEmoji: '🐱',
+    charaBg:    'linear-gradient(135deg,#FFF8E0 0%,#FFF0C8 100%)',
+    charaName:  'ねこさん',
+    charaDesc:  'マイペースで本質を見抜くねこ',
+    typeLabel:  'SOVEREIGN TYPE',
+    title:      'ソブリン派',
+    cardBg:     'linear-gradient(135deg,#FFFBEE 0%,#FFF4D8 100%)',
+    desc:       `外部刺激より内部状態を整えることに長けた、自律型の思考家。\n「持続可能かどうか」を軸に選択し、\n静かな環境でこそ思考とパフォーマンスが最大化されるタイプ。\n「何もしない」を選べる人が、実は一番賢い。`,
+    planIcon:   '🏠',
+    planName:   'お家でのんびりデート',
+    planSub:    '「そのままでいられる空間」が最強のリフレッシュ',
+    cta:        '「居場所を選べる」——それがあなたの本当の賢さです 🐱',
+    tags:       ['🧘 自律型', '🔋 内部充電', '🌙 静かな強さ'],
+  },
+};
+
+/* =============================================
+   ③ シェアメッセージ（ここを編集）
+============================================= */
+const shareMessage = {
+  msg:  `良祐お誕生日おめでとう！\n今年もお祝いできて嬉しい🎂\n\nまた来年もお祝いさせてね\nいつもたくさんの愛をありがとう`,
+  name: '— 麻理絵 より 💕',
+};
+
+/* =============================================
+   ④ アプリ状態
+============================================= */
+let currentQ = 0;
+let scores   = { D:0, O:0, A:0, R:0, K:0, T:0, H:0 };
+let selected = null;
+
+/* =============================================
+   ⑤ 画面切り替え
+============================================= */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active'); s.style.display = 'none';
+  });
+  const t = document.getElementById(id);
+  t.style.display = 'flex';
+  t.style.animation = 'none'; t.offsetHeight; t.style.animation = '';
+  t.classList.add('active');
+}
+
+/* =============================================
+   ⑥ スタート
+============================================= */
+function startQuiz() {
+  currentQ = 0;
+  scores   = { D:0, O:0, A:0, R:0, K:0, T:0, H:0 };
+  selected = null;
+  renderQ();
+  showScreen('quiz-screen');
+}
+
+/* =============================================
+   ⑦ 質問レンダリング
+============================================= */
+function renderQ() {
+  const q   = questions[currentQ];
+  const pct = ((currentQ + 1) / questions.length) * 100;
+
+  document.getElementById('prog-fill').style.width  = pct + '%';
+  document.getElementById('prog-label').textContent = `Q${currentQ+1} / ${questions.length}`;
+  document.getElementById('q-badge').textContent    = `Q${currentQ+1}`;
+  document.getElementById('q-text').textContent     = q.text;
+  document.getElementById('q-hint').textContent     = q.hint || '';
+
+  const container = document.getElementById('choices');
+  container.innerHTML = '';
+  q.choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className    = 'choice-btn';
+    btn.dataset.type = c.type;
+    btn.innerHTML    = `
+      <div class="choice-alpha">${c.label}</div>
+      <div class="choice-text">${c.text}</div>
+      <div class="choice-check">✓</div>`;
+    btn.addEventListener('click', () => selectChoice(c.type, btn));
+    container.appendChild(btn);
+  });
+
+  const btn = document.getElementById('btn-next');
+  btn.disabled    = true;
+  btn.textContent = currentQ === questions.length - 1 ? '結果を見る 💕' : '次へ →';
+  selected = null;
+}
+
+/* =============================================
+   ⑧ 選択
+============================================= */
+function selectChoice(type, clickedBtn) {
+  document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('selected'));
+  clickedBtn.classList.add('selected');
+  selected = type;
+  document.getElementById('btn-next').disabled = false;
+  if (navigator.vibrate) navigator.vibrate(22);
+}
+
+/* =============================================
+   ⑨ 次の質問へ
+============================================= */
+function nextQ() {
+  if (!selected) return;
+  scores[selected]++;
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    selected = null;
+    const card = document.getElementById('q-card');
+    card.classList.add('hiding');
+    setTimeout(() => { renderQ(); card.classList.remove('hiding'); }, 210);
+  } else {
+    showResult();
+  }
+}
+
+/* =============================================
+   ⑩ 結果計算・表示
+============================================= */
+function showResult() {
+  const types  = ['D','O','A','R','K','T','H'];
+  const winner = types.reduce((max, t) => scores[t] > scores[max] ? t : max, 'D');
+  const r = results[winner];
+
+  const cw = document.getElementById('chara-wrap');
+  cw.style.background = r.charaBg;
+  document.getElementById('chara-emoji').textContent = r.charaEmoji;
+  document.getElementById('res-type-label').textContent = r.typeLabel;
+  document.getElementById('res-chara-name').innerHTML =
+    `${r.charaName}<small>${r.charaDesc}</small>`;
+  document.getElementById('res-title').innerHTML =
+    `${r.title}<small>あなたのソウルタイプ</small>`;
+  document.getElementById('res-card').style.background = r.cardBg;
+  document.getElementById('res-desc').textContent      = r.desc;
+  document.getElementById('plan-icon').textContent     = r.planIcon;
+  document.getElementById('plan-name').textContent     = r.planName;
+  document.getElementById('plan-sub').textContent      = r.planSub;
+  document.getElementById('res-cta').textContent       = r.cta;
+
+  document.getElementById('tag-row').innerHTML =
+    r.tags.map(t => `<span class="tag">${t}</span>`).join('');
+
+  showScreen('result-screen');
+  spawnConfetti();
+}
+
+/* =============================================
+   ⑪ リトライ
+============================================= */
+function retryQuiz() { showScreen('top-screen'); }
+
+/* =============================================
+   ⑫ モーダル
+============================================= */
+function openModal() {
+  document.getElementById('modal-msg').textContent  = shareMessage.msg;
+  document.getElementById('modal-name').textContent = shareMessage.name;
+  document.getElementById('modal').classList.add('open');
+  spawnConfetti();
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+/* =============================================
+   ⑬ 紙吹雪
+============================================= */
+function spawnConfetti() {
+  const c = document.getElementById('confetti');
+  c.innerHTML = '';
+  const colors = ['#FFB5C8','#C9B8F0','#B5E8D5','#FFCBA4','#FFD6E0','#E4DCFF','#B8DEFF','#FFE999','#C5E0C5'];
+  for (let i = 0; i < 55; i++) {
+    const p = document.createElement('div');
+    p.className = 'cfp';
+    const sz = Math.random() * 9 + 6;
+    p.style.cssText = `left:${Math.random()*100}vw;width:${sz}px;height:${sz}px;`
+      + `background:${colors[Math.floor(Math.random()*colors.length)]};`
+      + `border-radius:${Math.random()>.5?'50%':'4px'};`
+      + `animation-delay:${Math.random()*1.4}s;animation-duration:${Math.random()*1+1.6}s;`;
+    c.appendChild(p);
+  }
+  setTimeout(() => { c.innerHTML = ''; }, 4200);
+}
+
+document.addEventListener('DOMContentLoaded', () => showScreen('top-screen'));
+</script>
+</body>
+</html>
